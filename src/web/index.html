@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LLM Wiki Console</title>
+    <link rel="stylesheet" href="/assets/styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-mark" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        <div class="brand">
+          <h1>LLM Wiki Console</h1>
+          <p id="serviceLine">正在连接</p>
+        </div>
+        <div class="top-actions">
+          <label class="project-picker">
+            <span>项目</span>
+            <select id="projectSelect"></select>
+          </label>
+          <button id="refreshStatus" type="button">刷新</button>
+        </div>
+      </header>
+
+      <section id="tokenPanel" class="token-panel" hidden>
+        <label>
+          <span>访问 token</span>
+          <input id="tokenInput" type="password" autocomplete="off">
+        </label>
+        <button id="saveToken" type="button">保存</button>
+        <button id="clearToken" type="button">清除</button>
+      </section>
+
+      <main class="workspace">
+        <nav class="sidebar" aria-label="功能">
+          <button class="nav-item active" type="button" data-view="search">搜索</button>
+          <button class="nav-item" type="button" data-view="files">文件</button>
+          <button class="nav-item" type="button" data-view="reviews">Review</button>
+          <button class="nav-item" type="button" data-view="graph">图谱</button>
+          <button class="nav-item" type="button" data-view="sources">Source</button>
+        </nav>
+
+        <section class="content">
+          <div id="notice" class="notice" hidden></div>
+
+          <section class="view active" id="view-search" data-view-panel="search">
+            <form id="searchForm" class="toolbar">
+              <label class="grow">
+                <span>查询</span>
+                <input id="searchQuery" type="search" placeholder="关键词或问题">
+              </label>
+              <label>
+                <span>数量</span>
+                <input id="searchTopK" type="number" min="1" max="50" value="8">
+              </label>
+              <label class="check">
+                <input id="searchIncludeContent" type="checkbox">
+                <span>正文</span>
+              </label>
+              <button type="submit">搜索</button>
+            </form>
+            <div id="searchResults" class="result-list"></div>
+          </section>
+
+          <section class="view" id="view-files" data-view-panel="files">
+            <div class="toolbar">
+              <label>
+                <span>范围</span>
+                <select id="filesRoot">
+                  <option value="wiki">Wiki</option>
+                  <option value="sources">Sources</option>
+                  <option value="all">全部</option>
+                </select>
+              </label>
+              <label>
+                <span>数量</span>
+                <input id="filesMax" type="number" min="1" max="2000" value="200">
+              </label>
+              <label class="check">
+                <input id="filesRecursive" type="checkbox" checked>
+                <span>递归</span>
+              </label>
+              <button id="loadFiles" type="button">加载</button>
+            </div>
+            <div class="split">
+              <div id="fileTree" class="tree"></div>
+              <article class="file-preview">
+                <header>
+                  <h2 id="fileTitle">未选择文件</h2>
+                </header>
+                <pre id="fileContent"></pre>
+              </article>
+            </div>
+          </section>
+
+          <section class="view" id="view-reviews" data-view-panel="reviews">
+            <div class="toolbar">
+              <label>
+                <span>状态</span>
+                <select id="reviewStatus">
+                  <option value="unresolved">未解决</option>
+                  <option value="resolved">已解决</option>
+                  <option value="all">全部</option>
+                </select>
+              </label>
+              <label>
+                <span>类型</span>
+                <input id="reviewType" type="text" placeholder="可选">
+              </label>
+              <label>
+                <span>数量</span>
+                <input id="reviewLimit" type="number" min="1" max="200" value="30">
+              </label>
+              <button id="loadReviews" type="button">加载</button>
+            </div>
+            <div id="reviewResults" class="result-list"></div>
+          </section>
+
+          <section class="view" id="view-graph" data-view-panel="graph">
+            <div class="toolbar">
+              <label class="grow">
+                <span>过滤</span>
+                <input id="graphQuery" type="search" placeholder="节点或路径">
+              </label>
+              <label>
+                <span>类型</span>
+                <input id="graphNodeType" type="text" placeholder="page">
+              </label>
+              <label>
+                <span>数量</span>
+                <input id="graphLimit" type="number" min="1" max="500" value="80">
+              </label>
+              <button id="loadGraph" type="button">加载</button>
+            </div>
+            <div class="split graph-split">
+              <div>
+                <h2>节点</h2>
+                <div id="graphNodes" class="result-list compact"></div>
+              </div>
+              <div>
+                <h2>关系</h2>
+                <div id="graphEdges" class="result-list compact"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="view" id="view-sources" data-view-panel="sources">
+            <div class="source-panel">
+              <div>
+                <h2>Source Watch</h2>
+                <p id="sourceState">待执行</p>
+              </div>
+              <button id="rescanSources" type="button">重新扫描</button>
+            </div>
+            <pre id="sourceOutput"></pre>
+          </section>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/assets/app.js"></script>
+  </body>
+</html>

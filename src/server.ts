@@ -1,7 +1,9 @@
 import type { Server as HttpServer } from "node:http"
+import { dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js"
 import { createMcpExpressApp } from "@modelcontextprotocol/sdk/server/express.js"
-import type { Request, Response } from "express"
+import express, { type Request, type Response } from "express"
 import { LlmWikiApiClient } from "./api-client.js"
 import { authorizeRequest } from "./auth.js"
 import type { AppConfig } from "./config.js"
@@ -30,6 +32,12 @@ export function createHttpApp(options: CreateHttpAppOptions) {
     config: options.config,
     apiClientFactory,
   })
+
+  const webDir = join(dirname(fileURLToPath(import.meta.url)), "web")
+  app.get("/", (_req: Request, res: Response) => {
+    res.sendFile(join(webDir, "index.html"))
+  })
+  app.use("/assets", express.static(webDir))
 
   app.post("/mcp", async (req: Request, res: Response) => {
     const auth = authorizeRequest(
