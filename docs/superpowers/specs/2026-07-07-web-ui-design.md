@@ -167,10 +167,9 @@ Server-side tests:
 - `/api/*` accepts a correct bearer token.
 - `/api/status` calls `health()` and `projects()`.
 - Search/files/reviews/graph/rescan routes call the expected `LlmWikiApiClient` methods with parsed parameters.
-- `/` serves the Web UI shell.
-- `/assets/*` serves static assets.
+- Do not add automated tests for the static Web UI itself per user request.
 
-Frontend tests can start with static asset existence and a small browserless smoke check for the main HTML. If a browser verification tool is available during implementation, run a Playwright-style smoke test against the local server to ensure the UI renders and basic status/search interactions work.
+Static Web UI verification will be manual smoke testing with `curl` against `/` and `/assets/app.js`.
 
 ## Acceptance Criteria
 
