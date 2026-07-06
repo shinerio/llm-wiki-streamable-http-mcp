@@ -1,27 +1,43 @@
 # LLM Wiki Streamable HTTP MCP Server
 
-This package exposes the running LLM Wiki desktop app as an MCP server over the official Streamable HTTP transport.
+这是一个独立的 LLM Wiki MCP 服务端项目，通过官方 **Streamable HTTP** transport 暴露 LLM Wiki 桌面端能力。
 
-It is independent from the stdio MCP package. It does not scan project folders directly and does not import LLM Wiki desktop or stdio MCP source code. All tools call the LLM Wiki local HTTP API.
+本项目与 LLM Wiki 当前的 stdio MCP 包解耦：不会扫描项目目录，不会 import LLM Wiki 桌面端源码，也不会 import 现有 stdio MCP 实现。所有工具能力都通过 LLM Wiki 桌面端本地 HTTP API 调用。
 
-## Requirements
+## 功能
+
+- 官方 MCP Streamable HTTP endpoint：`/mcp`
+- 可配置监听 IP 和端口
+- 可开关 MCP 客户端 token 校验
+- 支持 LLM Wiki 桌面端 API token
+- 工具能力对齐当前 LLM Wiki stdio MCP
+
+## 环境要求
 
 - Node.js 20+
-- LLM Wiki desktop app running
-- Settings -> API + MCP -> Enable local HTTP API
-- Settings -> API + MCP -> Enable MCP access
-- Either Settings -> API + MCP -> Allow access without a token, or `LLM_WIKI_API_TOKEN` set to the configured desktop API token
+- LLM Wiki 桌面端正在运行
+- LLM Wiki 设置中启用本地 HTTP API
+- LLM Wiki 设置中启用 MCP access
+- 满足以下任一条件：
+  - LLM Wiki 设置中允许无 token 访问本地 API
+  - 设置 `LLM_WIKI_API_TOKEN` 为桌面端 API token
 
-## Build
+## 安装与构建
 
 ```bash
 npm install
 npm run build
 ```
 
-## Run
+## 启动服务
 
-With MCP-layer token validation:
+不启用 MCP 层 token 校验：
+
+```bash
+npm start -- --host 127.0.0.1 --port 19829
+```
+
+启用 MCP 层 token 校验：
 
 ```bash
 LLM_WIKI_MCP_REQUIRE_TOKEN=true \
@@ -30,61 +46,148 @@ LLM_WIKI_API_TOKEN=desktop-api-token \
 npm start -- --host 127.0.0.1 --port 19829
 ```
 
-Without MCP-layer token validation:
-
-```bash
-npm start -- --host 127.0.0.1 --port 19829
-```
-
-## Configuration
-
-Command-line arguments override environment variables.
-
-| Setting | CLI | Environment | Default |
-| --- | --- | --- | --- |
-| Listen host | `--host` | `LLM_WIKI_MCP_HOST` | `127.0.0.1` |
-| Listen port | `--port` | `LLM_WIKI_MCP_PORT` | `19829` |
-| Require MCP token | `--require-token` | `LLM_WIKI_MCP_REQUIRE_TOKEN` | `false` |
-| MCP token | `--auth-token` | `LLM_WIKI_MCP_TOKEN` | none |
-| LLM Wiki API base URL | `--api-base-url` | `LLM_WIKI_API_BASE_URL` | `http://127.0.0.1:19828` |
-| LLM Wiki API token | none | `LLM_WIKI_API_TOKEN` | none |
-
-`LLM_WIKI_MCP_TOKEN` protects the Streamable HTTP MCP endpoint. `LLM_WIKI_API_TOKEN` is forwarded to the LLM Wiki desktop API.
-
-If token validation is enabled without a configured MCP token, startup fails.
-
-## Endpoint
+启动后 MCP endpoint 为：
 
 ```text
 http://127.0.0.1:19829/mcp
 ```
 
-When MCP token validation is enabled, clients must send:
-
-```http
-Authorization: Bearer <LLM_WIKI_MCP_TOKEN>
-```
-
-The wrapper health endpoint is:
+健康检查 endpoint 为：
 
 ```text
 http://127.0.0.1:19829/health
 ```
 
-## Tools
+## 配置项
 
-- `llm_wiki_status`
-- `llm_wiki_projects`
-- `llm_wiki_files`
-- `llm_wiki_read_file`
-- `llm_wiki_reviews`
-- `llm_wiki_search`
-- `llm_wiki_graph`
-- `llm_wiki_rescan_sources`
+命令行参数优先级高于环境变量。
 
-## Security Notes
+| 配置 | 命令行参数 | 环境变量 | 默认值 |
+| --- | --- | --- | --- |
+| 监听地址 | `--host` | `LLM_WIKI_MCP_HOST` | `127.0.0.1` |
+| 监听端口 | `--port` | `LLM_WIKI_MCP_PORT` | `19829` |
+| 是否要求 MCP token | `--require-token` | `LLM_WIKI_MCP_REQUIRE_TOKEN` | `false` |
+| MCP token | `--auth-token` | `LLM_WIKI_MCP_TOKEN` | 无 |
+| LLM Wiki API 地址 | `--api-base-url` | `LLM_WIKI_API_BASE_URL` | `http://127.0.0.1:19828` |
+| LLM Wiki API token | 无 | `LLM_WIKI_API_TOKEN` | 无 |
 
-- The default listen host is `127.0.0.1`.
-- Binding to LAN or wildcard addresses requires explicit `--host` or `LLM_WIKI_MCP_HOST`.
-- Prefer environment variables for tokens so they do not appear in shell history.
-- File reads go through the LLM Wiki desktop API allow-list.
+这里有两层 token：
+
+- `LLM_WIKI_MCP_TOKEN`：保护本 Streamable HTTP MCP 服务，供 MCP 客户端连接时使用。
+- `LLM_WIKI_API_TOKEN`：本服务访问 LLM Wiki 桌面端本地 HTTP API 时使用。
+
+如果启用了 MCP token 校验，但没有配置 `LLM_WIKI_MCP_TOKEN`，服务会启动失败。
+
+## MCP 客户端配置
+
+不同 MCP 客户端的配置字段名可能不同，但核心配置相同：
+
+- transport 类型：Streamable HTTP / HTTP
+- URL：`http://127.0.0.1:19829/mcp`
+- 如果启用了 token 校验，请发送 HTTP header：`Authorization: Bearer <LLM_WIKI_MCP_TOKEN>`
+
+### 无 MCP token 校验
+
+如果服务启动时没有启用 `LLM_WIKI_MCP_REQUIRE_TOKEN`，客户端只需要配置 URL。
+
+通用 JSON 示例：
+
+```json
+{
+  "mcpServers": {
+    "llm-wiki": {
+      "type": "http",
+      "url": "http://127.0.0.1:19829/mcp"
+    }
+  }
+}
+```
+
+如果你的客户端使用 `transport` 字段，可以写成：
+
+```json
+{
+  "mcpServers": {
+    "llm-wiki": {
+      "transport": "streamable-http",
+      "url": "http://127.0.0.1:19829/mcp"
+    }
+  }
+}
+```
+
+### 启用 MCP token 校验
+
+服务端启动示例：
+
+```bash
+LLM_WIKI_MCP_REQUIRE_TOKEN=true \
+LLM_WIKI_MCP_TOKEN=client-secret \
+npm start -- --host 127.0.0.1 --port 19829
+```
+
+客户端需要带上 bearer token。
+
+通用 JSON 示例：
+
+```json
+{
+  "mcpServers": {
+    "llm-wiki": {
+      "type": "http",
+      "url": "http://127.0.0.1:19829/mcp",
+      "headers": {
+        "Authorization": "Bearer client-secret"
+      }
+    }
+  }
+}
+```
+
+如果你的客户端将 headers 放在 transport 配置内，可以按客户端要求调整字段位置；关键是最终请求 `/mcp` 时包含：
+
+```http
+Authorization: Bearer client-secret
+```
+
+### 连接局域网地址
+
+默认只监听本机：
+
+```bash
+npm start -- --host 127.0.0.1 --port 19829
+```
+
+如果需要让同一局域网内的 MCP 客户端访问，可以显式监听局域网地址或所有地址：
+
+```bash
+LLM_WIKI_MCP_REQUIRE_TOKEN=true \
+LLM_WIKI_MCP_TOKEN=client-secret \
+npm start -- --host 0.0.0.0 --port 19829
+```
+
+客户端 URL 改为运行机器的局域网 IP：
+
+```text
+http://192.168.1.10:19829/mcp
+```
+
+监听局域网或公网地址时，建议始终启用 MCP token 校验。
+
+## 可用工具
+
+- `llm_wiki_status`：检查 LLM Wiki 桌面端本地 API 状态和当前项目
+- `llm_wiki_projects`：列出 LLM Wiki 已知项目
+- `llm_wiki_files`：列出项目文件
+- `llm_wiki_read_file`：读取允许访问的项目文本文件
+- `llm_wiki_reviews`：列出 Review tab 项
+- `llm_wiki_search`：调用 LLM Wiki 搜索能力
+- `llm_wiki_graph`：查询 LLM Wiki 知识图谱
+- `llm_wiki_rescan_sources`：触发 Source Watch 重新扫描
+
+## 安全说明
+
+- 默认监听地址是 `127.0.0.1`。
+- 监听局域网或 wildcard 地址需要显式配置 `--host` 或 `LLM_WIKI_MCP_HOST`。
+- token 推荐通过环境变量传入，避免出现在 shell 历史中。
+- 文件读取经过 LLM Wiki 桌面端 API allow-list，不会绕过桌面端权限模型。
