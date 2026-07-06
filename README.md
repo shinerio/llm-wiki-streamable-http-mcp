@@ -7,8 +7,10 @@
 ## 功能
 
 - 官方 MCP Streamable HTTP endpoint：`/mcp`
+- 内置 Web UI：`/`
+- Web JSON API：`/api/*`
 - 可配置监听 IP 和端口
-- 可开关 MCP 客户端 token 校验
+- 可开关 MCP / Web API token 校验
 - 支持 LLM Wiki 桌面端 API token
 - 工具能力对齐当前 LLM Wiki stdio MCP
 
@@ -58,6 +60,12 @@ http://127.0.0.1:19829/mcp
 http://127.0.0.1:19829/health
 ```
 
+Web UI 地址为：
+
+```text
+http://127.0.0.1:19829/
+```
+
 ## 配置项
 
 命令行参数优先级高于环境变量。
@@ -73,10 +81,70 @@ http://127.0.0.1:19829/health
 
 这里有两层 token：
 
-- `LLM_WIKI_MCP_TOKEN`：保护本 Streamable HTTP MCP 服务，供 MCP 客户端连接时使用。
+- `LLM_WIKI_MCP_TOKEN`：保护本 Streamable HTTP MCP 服务和 Web JSON API，供 MCP 客户端或 Web UI 访问时使用。
 - `LLM_WIKI_API_TOKEN`：本服务访问 LLM Wiki 桌面端本地 HTTP API 时使用。
 
 如果启用了 MCP token 校验，但没有配置 `LLM_WIKI_MCP_TOKEN`，服务会启动失败。
+
+## Web UI
+
+启动服务后，浏览器打开：
+
+```text
+http://127.0.0.1:19829/
+```
+
+Web UI 和 MCP endpoint 运行在同一个 Node 服务内，调用同一组 Web JSON API，并最终转发到 LLM Wiki 桌面端本地 HTTP API。
+
+Web UI 提供以下功能：
+
+- 查看 LLM Wiki 连接状态和项目列表
+- 搜索当前项目内容
+- 浏览 wiki / sources 文件并读取文件内容
+- 查看 Review tab 项
+- 查询知识图谱节点和关系
+- 触发 Source Watch 重新扫描
+
+鉴权行为和 MCP 服务保持一致：
+
+- 如果启动服务时未启用 `LLM_WIKI_MCP_REQUIRE_TOKEN`，Web UI 不要求 token。
+- 如果启动服务时启用了 `LLM_WIKI_MCP_REQUIRE_TOKEN=true`，Web UI 会显示 token 输入框，请填写 `LLM_WIKI_MCP_TOKEN`。
+- token 仅保存在当前浏览器会话的 `sessionStorage` 中，请求 Web JSON API 时以 `Authorization: Bearer <token>` header 发送。
+
+## Web JSON API
+
+Web UI 使用以下 JSON API；你也可以直接调用这些接口：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/api/config` | 返回 Web / MCP 服务是否要求 token |
+| `GET` | `/api/status` | 返回 LLM Wiki 健康状态和项目列表 |
+| `GET` | `/api/projects` | 列出项目 |
+| `GET` | `/api/projects/:projectId/files` | 列出文件，query 支持 `root`、`recursive`、`maxFiles` |
+| `GET` | `/api/projects/:projectId/files/content` | 读取文件内容，query 参数 `path` 必填 |
+| `GET` | `/api/projects/:projectId/reviews` | 列出 Review 项，query 支持 `status`、`type`、`limit` |
+| `POST` | `/api/projects/:projectId/search` | 搜索，JSON body 支持 `query`、`topK`、`includeContent` |
+| `GET` | `/api/projects/:projectId/graph` | 查询知识图谱，query 支持 `q`、`nodeType`、`limit` |
+| `POST` | `/api/projects/:projectId/sources/rescan` | 触发 Source Watch 重新扫描 |
+
+除 `/api/config` 外，其他 `/api/*` 路由在启用 `LLM_WIKI_MCP_REQUIRE_TOKEN=true` 时都需要 bearer token。
+
+搜索示例：
+
+```bash
+curl -sS http://127.0.0.1:19829/api/projects/current/search \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"agent","topK":5,"includeContent":false}'
+```
+
+启用 token 校验时：
+
+```bash
+curl -sS http://127.0.0.1:19829/api/projects/current/search \
+  -H 'Authorization: Bearer client-secret' \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"agent","topK":5,"includeContent":false}'
+```
 
 ## MCP 客户端配置
 
