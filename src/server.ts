@@ -6,10 +6,12 @@ import { LlmWikiApiClient } from "./api-client.js"
 import { authorizeRequest } from "./auth.js"
 import type { AppConfig } from "./config.js"
 import { createLlmWikiMcpServer } from "./mcp.js"
+import { registerWebApiRoutes, type WebApiClient } from "./web-api.js"
 
 export interface CreateHttpAppOptions {
   config: AppConfig
   version: string
+  apiClientFactory?: () => WebApiClient
 }
 
 export function createHttpApp(options: CreateHttpAppOptions) {
@@ -17,6 +19,16 @@ export function createHttpApp(options: CreateHttpAppOptions) {
 
   app.get("/health", (_req: Request, res: Response) => {
     res.json({ ok: true, name: "llm-wiki-streamable-http-mcp", version: options.version })
+  })
+
+  const apiClientFactory = options.apiClientFactory ?? (() => new LlmWikiApiClient({
+    baseUrl: options.config.apiBaseUrl,
+    token: options.config.apiToken,
+  }))
+
+  registerWebApiRoutes(app, {
+    config: options.config,
+    apiClientFactory,
   })
 
   app.post("/mcp", async (req: Request, res: Response) => {
@@ -29,11 +41,7 @@ export function createHttpApp(options: CreateHttpAppOptions) {
       return
     }
 
-    const apiClient = new LlmWikiApiClient({
-      baseUrl: options.config.apiBaseUrl,
-      token: options.config.apiToken,
-    })
-    const server = createLlmWikiMcpServer({ apiClient, version: options.version })
+    const server = createLlmWikiMcpServer({ apiClient: apiClientFactory(), version: options.version })
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })
 
     try {
